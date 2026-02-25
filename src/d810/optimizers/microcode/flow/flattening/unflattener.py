@@ -78,10 +78,10 @@ class OllvmDispatcherInfo(GenericDispatcherInfo):
                 and mb.tail
                 and mb.tail.opcode in FLATTENING_JUMP_OPCODES
             ):
-                if mb.tail.r.t != ida_hexrays.mop_n:
-                    continue
-                if mb.tail.l.t == ida_hexrays.mop_r or (
-                    mb.tail.l.t == ida_hexrays.mop_d and mb.tail.l.d.opcode == ida_hexrays.m_and
+                if mb.tail.r.t == ida_hexrays.mop_n and (
+                    mb.tail.l.t == ida_hexrays.mop_r or (
+                        mb.tail.l.t == ida_hexrays.mop_d and mb.tail.l.d.opcode == ida_hexrays.m_and
+                    )
                 ):
                     npred_max = mb.npred()
                     dispatch = mb.serial
