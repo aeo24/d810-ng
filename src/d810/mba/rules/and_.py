@@ -421,28 +421,30 @@ class AndGetUpperBits_FactorRule_1(VerifiableRule):
     - c1 must be a power of 2
     - c1 == 2^c2 (shift amount matches multiplier)
 
-    The replacement constant c_res = (-c1) & c3.
+    The replacement constant c_res = c3 << c2 (equivalently c3 * c1).
+
+    Proof:
+        c1 * ((x >> c2) & c3)
+        = ((x >> c2) & c3) << c2       [since c1 = 2^c2]
+        = x & (c3 << c2)               [shift distributes over masked extraction]
 
     Example:
         If size=4 bytes (32-bit):
         - c1 = 256, c2 = 8, c3 = 0xFF
-        - c_res = (-256) & 0xFF = 0xFFFFFF00 & 0xFF = 0
-
-    NOTE: This rule is marked as KNOWN_INCORRECT because it is only true
-    under very specific (and unlikely) conditions.
+        - c_res = 0xFF << 8 = 0xFF00
+        - 256 * ((0x1234 >> 8) & 0xFF) = 256 * 0x12 = 0x1200
+        - 0x1234 & 0xFF00 = 0x1200  ✓
     """
     maturities = _ALL_MATURITIES
 
-    KNOWN_INCORRECT = True  # Only valid under very specific conditions
-
     c1, c2, c3 = Const("c_1"), Const("c_2"), Const("c_3")
-    c_res = Const("c_res")  # (-c1) & c3
+    c_res = Const("c_res")  # c3 << c2
 
     PATTERN = c1 * ((x >> c2) & c3)
     REPLACEMENT = x & c_res
 
     CONSTRAINTS = [
-        c_res == ((-c1) & c3),  # Result mask: (-c1) AND c3
+        c_res == (c3 << c2),  # Result mask: c3 shifted left by c2
         # Check that c1 is a power of 2 and equals 2^c2
         lambda ctx: (2 ** ctx["c_2"].value) == ctx["c_1"].value
     ]

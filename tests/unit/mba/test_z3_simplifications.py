@@ -231,8 +231,8 @@ RULES: list[RuleInfo] = [
     RuleInfo(
         name="AndGetUpperBits_FactorRule_1",
         expr="(c_1 * (LShR(x_0, c_2) & c_3)) => (x_0 & c_res)",
-        known_incorrect=True,
-        comment="This rule is only true under very specific (and unlikely) conditions on the constants.",
+        known_incorrect=False,
+        comment="Fixed: c_res = c3 << c2 (was incorrectly (-c1) & c3).",
     ),
     RuleInfo(
         name="Bnot_HackersDelightRule_1",
@@ -415,11 +415,10 @@ RULES: list[RuleInfo] = [
         comment="if c_1 == ~c_2, then (~(x_0) ^ c_1) | (x_0 & c_2) is equivalent to (x_0 ^ c_1_bnot) ^ (x_0 & c_and)",
     ),
     RuleInfo(
-        # TODO: (c_1 - x_0) - 2*(~x_0 & c_1)
         name="CstSimplificationRule12",
         expr="((c_1 - x_0) - (0x2 * (~(x_0) & c_2))) => ((~(x_0) ^ c_2) - c_diff)",
-        known_incorrect=True,
-        comment="This identity is not generally true. It's very close to a valid identity, but is off by a constant value of 1.",
+        known_incorrect=False,
+        comment="Fixed: c_diff = c_2 - c_1 - 1 (was off by 1, using c_2 - c_1).",
     ),
     RuleInfo(
         name="CstSimplificationRule13",
@@ -1238,6 +1237,16 @@ class TestBitwiseSimplifications(unittest.TestCase):
         "((~(x_0) | 0x1) + x_0) => ((x_0 & val_1_1) - val_1_2)": lambda _, V: [
             V["val_1_1"] == 1,
             V["val_1_2"] == 1,
+        ],
+        # CstSimplificationRule12: fixed off-by-one in c_diff constraint
+        "((c_1 - x_0) - (0x2 * (~(x_0) & c_2))) => ((~(x_0) ^ c_2) - c_diff)": lambda _, V: [
+            V["c_diff"] == V["c_2"] - V["c_1"] - 1
+        ],
+        # AndGetUpperBits_FactorRule_1: fixed c_res formula (was (-c1) & c3, now c3 << c2)
+        "(c_1 * (LShR(x_0, c_2) & c_3)) => (x_0 & c_res)": lambda self, V: [
+            V["c_1"] == (1 << V["c_2"]),
+            ULT(V["c_2"], self.BIT_WIDTH),
+            V["c_res"] == (V["c_3"] << V["c_2"]),
         ],
     }
 

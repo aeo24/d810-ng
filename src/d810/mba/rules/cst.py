@@ -276,25 +276,26 @@ class CstSimplificationRule11(VerifiableRule):
 
 
 class CstSimplificationRule12(VerifiableRule):
-    """Simplify: (c_1 - x) - 2*(~x & c_2) => (~x ^ c_2) - (c_2 - c_1)
+    """Simplify: (c_1 - x) - 2*(~x & c_2) => (~x ^ c_2) - (c_2 - c_1 - 1)
 
     MBA pattern with constants.
 
-    NOTE: This rule is marked as KNOWN_INCORRECT because it is not generally true.
-    It's very close to a valid identity, but off by a constant value of 1.
+    Proof via Hacker's Delight identity 2*(a & b) = a + b - (a ^ b):
+        LHS = (c_1 - x) - (~x + c_2 - (~x ^ c_2))
+            = c_1 - x + 1 + x - c_2 + (~x ^ c_2)    [since -~x = x+1]
+            = (~x ^ c_2) + (c_1 - c_2 + 1)
+            = (~x ^ c_2) - (c_2 - c_1 - 1)
     """
-
-    KNOWN_INCORRECT = True  # Not generally true, off by constant value
 
     c_1 = Const("c_1")
     c_2 = Const("c_2")
-    c_diff = Const("c_diff")  # c_2 - c_1
+    c_diff = Const("c_diff")  # c_2 - c_1 - 1
 
     PATTERN = (c_1 - x) - TWO * (~x & c_2)
     REPLACEMENT = (~x ^ c_2) - c_diff
 
     CONSTRAINTS = [
-        c_diff == c_2 - c_1  # Constant difference
+        c_diff == c_2 - c_1 - ONE  # Constant difference (was off by 1)
     ]
 
     DESCRIPTION = "Simplify (c1 - x) - 2*(~x & c2)"
